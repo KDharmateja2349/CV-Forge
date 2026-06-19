@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Login · CVForge</title>
+<link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/config.js"></script>
+</head><body>
+<script src="/js/app.js"></script><script>renderNav();</script>
+
+<div class="container-sm">
+  <h1 style="text-align:center; margin-bottom:8px;">Welcome back</h1>
+  <p class="muted" style="text-align:center; margin-bottom:24px;">Sign in to continue building.</p>
+  <form id="form" class="form-card">
+    <div class="field"><label>Email</label><input required type="email" name="email" /></div>
+    <div class="field"><label>Password</label><input required type="password" name="password" minlength="6" /></div>
+    <button class="btn btn-primary btn-block">Login</button>
+    <p class="muted" style="margin-top:14px; text-align:center;">
+      <a href="/pages/forgot.html">Forgot password?</a> · No account? <a href="/pages/register.html">Sign up</a>
+    </p>
+  </form>
+</div>
+
+<script>
+document.getElementById('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    const data = await api('/auth/login', { method: 'POST', body: Object.fromEntries(fd) });
+    Token.set(data.token); CurrentUser.set(data.user);
+    toast('Welcome back!', 'success');
+    setTimeout(() => location.href = '/pages/dashboard.html', 400);
+  } catch (err) { toast(err.message, 'error'); }
+});
+</script>
+</body></html>

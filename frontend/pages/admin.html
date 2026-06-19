@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin · CVForge</title>
+<link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/config.js"></script>
+</head><body>
+<script src="/js/app.js"></script>
+<script>renderNav(); requireAuth();</script>
+
+<div class="container">
+  <h1>Admin Dashboard</h1>
+
+  <h2 style="margin-top:24px;">Users</h2>
+  <div id="users"></div>
+
+  <h2 style="margin-top:24px;">Resumes</h2>
+  <div id="resumes"></div>
+
+  <h2 style="margin-top:24px;">Portfolios</h2>
+  <div id="portfolios"></div>
+</div>
+
+<script>
+async function load() {
+  try {
+    const [users, resumes, portfolios] = await Promise.all([
+      api('/admin/users'), api('/admin/resumes'), api('/admin/portfolios'),
+    ]);
+
+    document.getElementById('users').innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th></th></tr></thead><tbody>${
+      users.map(u => `<tr>
+        <td>${u.name}</td><td>${u.email}</td><td>${u.role}</td>
+        <td>${new Date(u.createdAt).toLocaleDateString()}</td>
+        <td style="text-align:right;"><button class="btn btn-danger" onclick="del('${u._id}')">Delete</button></td>
+      </tr>`).join('')
+    }</tbody></table>`;
+
+    document.getElementById('resumes').innerHTML = `<table><thead><tr><th>Title</th><th>Owner</th><th>Template</th><th>Created</th></tr></thead><tbody>${
+      resumes.map(r => `<tr><td>${r.title||'Untitled'}</td><td>${r.user?.email||'—'}</td><td>${r.template}</td><td>${new Date(r.createdAt).toLocaleDateString()}</td></tr>`).join('')
+    }</tbody></table>`;
+
+    document.getElementById('portfolios').innerHTML = `<table><thead><tr><th>Title</th><th>Owner</th><th>Slug</th><th>Created</th></tr></thead><tbody>${
+      portfolios.map(p => `<tr><td>${p.title||'Portfolio'}</td><td>${p.user?.email||'—'}</td><td><a href="/pages/portfolio.html?slug=${p.slug}" target="_blank">${p.slug}</a></td><td>${new Date(p.createdAt).toLocaleDateString()}</td></tr>`).join('')
+    }</tbody></table>`;
+  } catch (e) {
+    toast(e.message, 'error');
+    if (/admin/i.test(e.message) || /forbidden/i.test(e.message)) {
+      setTimeout(()=>location.href='/pages/dashboard.html', 800);
+    }
+  }
+}
+async function del(id) {
+  if (!confirm('Delete this user and ALL their data?')) return;
+  try { await api(`/admin/users/${id}`, { method:'DELETE' }); toast('User deleted'); load(); }
+  catch (e) { toast(e.message,'error'); }
+}
+load();
+</script>
+</body></html>

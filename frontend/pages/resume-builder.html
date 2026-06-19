@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Resume Builder · CVForge</title>
+<link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/config.js"></script>
+</head><body>
+<script src="/js/app.js"></script>
+<script>renderNav({ active: 'dashboard' }); requireAuth();</script>
+
+<div class="container">
+  <div class="page-head">
+    <h1>Resume Builder</h1>
+    <div style="display:flex; gap:8px;">
+      <select id="template">
+        <option value="modern">Modern</option>
+        <option value="professional">Professional</option>
+        <option value="creative">Creative</option>
+      </select>
+      <button class="btn" id="saveBtn">Save draft</button>
+      <button class="btn btn-primary" id="pdfBtn">Download PDF</button>
+    </div>
+  </div>
+
+  <div class="builder">
+    <!-- LEFT: form -->
+    <div class="panel">
+      <div class="field"><label>Resume title</label><input id="title" placeholder="e.g. Software Engineer Resume" /></div>
+
+      <div class="section-block">
+        <h4>Personal information</h4>
+        <div class="row">
+          <div class="field"><label>Full name</label><input data-p="name" /></div>
+          <div class="field"><label>Email</label><input data-p="email" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Phone</label><input data-p="phone" /></div>
+          <div class="field"><label>Address</label><input data-p="address" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>LinkedIn</label><input data-p="linkedin" /></div>
+          <div class="field"><label>GitHub</label><input data-p="github" /></div>
+        </div>
+        <div class="field"><label>Summary</label><textarea data-p="summary" placeholder="One-paragraph elevator pitch"></textarea></div>
+      </div>
+
+      <div class="section-block">
+        <h4>Education</h4>
+        <div id="educationList" class="repeat-list"></div>
+        <button class="btn" type="button" onclick="addEducation()">+ Add education</button>
+      </div>
+
+      <div class="section-block">
+        <h4>Skills</h4>
+        <div class="field"><label>Technical skills (comma separated)</label><input id="tech" /></div>
+        <div class="field"><label>Soft skills (comma separated)</label><input id="soft" /></div>
+      </div>
+
+      <div class="section-block">
+        <h4>Projects</h4>
+        <div id="projectsList" class="repeat-list"></div>
+        <button class="btn" type="button" onclick="addProject()">+ Add project</button>
+      </div>
+
+      <div class="section-block">
+        <h4>Experience</h4>
+        <div id="expList" class="repeat-list"></div>
+        <button class="btn" type="button" onclick="addExp()">+ Add experience</button>
+      </div>
+
+      <div class="section-block">
+        <h4>Certifications</h4>
+        <div id="certList" class="repeat-list"></div>
+        <button class="btn" type="button" onclick="addCert()">+ Add certification</button>
+      </div>
+
+      <div class="section-block">
+        <h4>Achievements</h4>
+        <div class="field"><label>One per line</label><textarea id="ach"></textarea></div>
+      </div>
+
+      <div class="section-block">
+        <h4>Languages</h4>
+        <div class="field"><label>Comma separated</label><input id="langs" /></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: live preview -->
+    <div class="panel">
+      <div class="preview-doc modern" id="preview"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const idParam = params.get('id');
+let currentId = idParam || null;
+
+const state = {
+  title: '', template: 'modern',
+  personalInfo: { name:'', email:'', phone:'', address:'', linkedin:'', github:'', summary:'' },
+  education: [], skills: { technical: [], soft: [] },
+  projects: [], experience: [], certifications: [],
+  achievements: [], languages: [],
+};
+
+// --- repeatable section helpers ---
+function rerenderRepeat(name, arr, render) {
+  const host = document.getElementById(name);
+  host.innerHTML = '';
+  arr.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.innerHTML = render(item, i) + `<button type="button" class="btn btn-danger" style="margin-top:8px;" onclick="remove_${name}(${i})">Remove</button>`;
+    host.appendChild(div);
+  });
+  preview();
+}
+
+function addEducation() { state.education.push({degree:'',college:'',cgpa:'',year:''}); renderEducation(); }
+function remove_educationList(i){ state.education.splice(i,1); renderEducation(); }
+function renderEducation() {
+  rerenderRepeat('educationList', state.education, (e,i)=>`
+    <div class="row">
+      <div class="field"><label>Degree</label><input value="${e.degree||''}" oninput="state.education[${i}].degree=this.value; preview()" /></div>
+      <div class="field"><label>College</label><input value="${e.college||''}" oninput="state.education[${i}].college=this.value; preview()" /></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>CGPA</label><input value="${e.cgpa||''}" oninput="state.education[${i}].cgpa=this.value; preview()" /></div>
+      <div class="field"><label>Year</label><input value="${e.year||''}" oninput="state.education[${i}].year=this.value; preview()" /></div>
+    </div>`);
+}
+
+function addProject() { state.projects.push({name:'',description:'',technologies:'',github:''}); renderProjects(); }
+function remove_projectsList(i){ state.projects.splice(i,1); renderProjects(); }
+function renderProjects() {
+  rerenderRepeat('projectsList', state.projects, (p,i)=>`
+    <div class="row">
+      <div class="field"><label>Project name</label><input value="${p.name||''}" oninput="state.projects[${i}].name=this.value; preview()" /></div>
+      <div class="field"><label>Technologies</label><input value="${p.technologies||''}" oninput="state.projects[${i}].technologies=this.value; preview()" /></div>
+    </div>
+    <div class="field"><label>Description</label><textarea oninput="state.projects[${i}].description=this.value; preview()">${p.description||''}</textarea></div>
+    <div class="field"><label>GitHub link</label><input value="${p.github||''}" oninput="state.projects[${i}].github=this.value; preview()" /></div>`);
+}
+
+function addExp() { state.experience.push({company:'',role:'',duration:'',description:''}); renderExp(); }
+function remove_expList(i){ state.experience.splice(i,1); renderExp(); }
+function renderExp() {
+  rerenderRepeat('expList', state.experience, (x,i)=>`
+    <div class="row">
+      <div class="field"><label>Company</label><input value="${x.company||''}" oninput="state.experience[${i}].company=this.value; preview()" /></div>
+      <div class="field"><label>Role</label><input value="${x.role||''}" oninput="state.experience[${i}].role=this.value; preview()" /></div>
+    </div>
+    <div class="field"><label>Duration</label><input value="${x.duration||''}" oninput="state.experience[${i}].duration=this.value; preview()" /></div>
+    <div class="field"><label>Description</label><textarea oninput="state.experience[${i}].description=this.value; preview()">${x.description||''}</textarea></div>`);
+}
+
+function addCert() { state.certifications.push({name:'',issuer:'',date:''}); renderCert(); }
+function remove_certList(i){ state.certifications.splice(i,1); renderCert(); }
+function renderCert() {
+  rerenderRepeat('certList', state.certifications, (c,i)=>`
+    <div class="row">
+      <div class="field"><label>Name</label><input value="${c.name||''}" oninput="state.certifications[${i}].name=this.value; preview()" /></div>
+      <div class="field"><label>Issuer</label><input value="${c.issuer||''}" oninput="state.certifications[${i}].issuer=this.value; preview()" /></div>
+    </div>
+    <div class="field"><label>Date</label><input value="${c.date||''}" oninput="state.certifications[${i}].date=this.value; preview()" /></div>`);
+}
+
+// --- top-level inputs ---
+document.getElementById('title').addEventListener('input', e => { state.title = e.target.value; preview(); });
+document.getElementById('template').addEventListener('change', e => {
+  state.template = e.target.value;
+  const pv = document.getElementById('preview');
+  pv.className = 'preview-doc ' + e.target.value;
+  preview();
+});
+document.querySelectorAll('[data-p]').forEach(el => {
+  el.addEventListener('input', () => { state.personalInfo[el.dataset.p] = el.value; preview(); });
+});
+document.getElementById('tech').addEventListener('input', e => { state.skills.technical = splitList(e.target.value); preview(); });
+document.getElementById('soft').addEventListener('input', e => { state.skills.soft = splitList(e.target.value); preview(); });
+document.getElementById('ach').addEventListener('input', e => { state.achievements = e.target.value.split('\n').map(s=>s.trim()).filter(Boolean); preview(); });
+document.getElementById('langs').addEventListener('input', e => { state.languages = splitList(e.target.value); preview(); });
+
+function splitList(s){ return (s||'').split(',').map(x=>x.trim()).filter(Boolean); }
+
+// --- preview ---
+function esc(s){ return (s||'').replace(/[&<>]/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;' }[c])); }
+function preview() {
+  const s = state, p = s.personalInfo;
+  const contact = [p.email, p.phone, p.address, p.linkedin, p.github].filter(Boolean).join(' · ');
+  document.getElementById('preview').innerHTML = `
+    <h1>${esc(p.name) || 'Your Name'}</h1>
+    <div class="contact">${esc(contact)}</div>
+    ${p.summary ? `<h2>Summary</h2><p>${esc(p.summary)}</p>` : ''}
+    ${s.education.length ? `<h2>Education</h2>${s.education.map(e=>`<p><strong>${esc(e.degree)}</strong> — ${esc(e.college)}<br/><span class="contact">${esc(e.year)}${e.cgpa?` · CGPA ${esc(e.cgpa)}`:''}</span></p>`).join('')}` : ''}
+    ${(s.skills.technical.length||s.skills.soft.length) ? `<h2>Skills</h2>${s.skills.technical.length?`<p><strong>Technical:</strong> ${esc(s.skills.technical.join(', '))}</p>`:''}${s.skills.soft.length?`<p><strong>Soft:</strong> ${esc(s.skills.soft.join(', '))}</p>`:''}` : ''}
+    ${s.projects.length ? `<h2>Projects</h2>${s.projects.map(pr=>`<p><strong>${esc(pr.name)}</strong> ${pr.technologies?`<span class="contact"> — ${esc(pr.technologies)}</span>`:''}<br/>${esc(pr.description)}${pr.github?`<br/><a href="${esc(pr.github)}">${esc(pr.github)}</a>`:''}</p>`).join('')}` : ''}
+    ${s.experience.length ? `<h2>Experience</h2>${s.experience.map(x=>`<p><strong>${esc(x.role)}</strong> — ${esc(x.company)}<br/><span class="contact">${esc(x.duration)}</span><br/>${esc(x.description)}</p>`).join('')}` : ''}
+    ${s.certifications.length ? `<h2>Certifications</h2>${s.certifications.map(c=>`<p>${esc(c.name)} — ${esc(c.issuer)} (${esc(c.date)})</p>`).join('')}` : ''}
+    ${s.achievements.length ? `<h2>Achievements</h2><ul>${s.achievements.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+    ${s.languages.length ? `<h2>Languages</h2><p>${esc(s.languages.join(', '))}</p>` : ''}
+  `;
+}
+
+// --- save / load ---
+document.getElementById('saveBtn').addEventListener('click', async () => {
+  try {
+    if (currentId) {
+      await api(`/resumes/${currentId}`, { method:'PUT', body: state });
+    } else {
+      const r = await api('/resumes', { method:'POST', body: state });
+      currentId = r._id;
+      history.replaceState({}, '', `?id=${currentId}`);
+    }
+    toast('Saved');
+  } catch (e) { toast(e.message,'error'); }
+});
+
+document.getElementById('pdfBtn').addEventListener('click', async () => {
+  if (!currentId) { toast('Save the resume first','error'); return; }
+  const res = await fetch(`${window.APP_CONFIG.API_BASE}/resumes/${currentId}/pdf`, {
+    headers: { Authorization: `Bearer ${Token.get()}` },
+  });
+  if (!res.ok) { toast('PDF failed','error'); return; }
+  const blob = await res.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${state.title || 'resume'}.pdf`;
+  a.click();
+});
+
+async function bootstrap() {
+  if (!idParam) { addEducation(); preview(); return; }
+  try {
+    const r = await api(`/resumes/${idParam}`);
+    Object.assign(state, r);
+    state.skills = state.skills || { technical: [], soft: [] };
+    document.getElementById('title').value = r.title || '';
+    document.getElementById('template').value = r.template || 'modern';
+    document.getElementById('preview').className = 'preview-doc ' + (r.template || 'modern');
+    document.querySelectorAll('[data-p]').forEach(el => { el.value = (r.personalInfo||{})[el.dataset.p] || ''; });
+    document.getElementById('tech').value = (r.skills?.technical||[]).join(', ');
+    document.getElementById('soft').value = (r.skills?.soft||[]).join(', ');
+    document.getElementById('ach').value = (r.achievements||[]).join('\n');
+    document.getElementById('langs').value = (r.languages||[]).join(', ');
+    renderEducation(); renderProjects(); renderExp(); renderCert();
+    preview();
+  } catch (e) { toast(e.message,'error'); }
+}
+bootstrap();
+</script>
+</body></html>

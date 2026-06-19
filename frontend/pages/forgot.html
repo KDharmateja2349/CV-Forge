@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Forgot password · CVForge</title>
+<link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/config.js"></script>
+</head><body>
+<script src="/js/app.js"></script><script>renderNav();</script>
+
+<div class="container-sm">
+  <h1 style="text-align:center;">Forgot password</h1>
+  <p class="muted" style="text-align:center;">Enter your email — we'll generate a reset token.</p>
+  <form id="forgot" class="form-card">
+    <div class="field"><label>Email</label><input required type="email" name="email" /></div>
+    <button class="btn btn-primary btn-block">Send reset token</button>
+  </form>
+
+  <div id="resetBox" style="display:none; margin-top:20px;">
+    <form id="reset" class="form-card">
+      <div class="field"><label>Reset token</label><input required name="token" id="tokenInput" /></div>
+      <div class="field"><label>New password</label><input required type="password" name="password" minlength="6" /></div>
+      <button class="btn btn-primary btn-block">Set new password</button>
+    </form>
+  </div>
+</div>
+
+<script>
+document.getElementById('forgot').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target));
+  try {
+    const data = await api('/auth/forgot-password', { method: 'POST', body: fd });
+    toast('Reset token created. Paste it below.', 'success');
+    document.getElementById('resetBox').style.display = 'block';
+    if (data.resetToken) document.getElementById('tokenInput').value = data.resetToken;
+  } catch (err) { toast(err.message, 'error'); }
+});
+document.getElementById('reset').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target));
+  try {
+    await api('/auth/reset-password', { method: 'POST', body: fd });
+    toast('Password updated. Please log in.', 'success');
+    setTimeout(() => location.href = '/pages/login.html', 600);
+  } catch (err) { toast(err.message, 'error'); }
+});
+</script>
+</body></html>

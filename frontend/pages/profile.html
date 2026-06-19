@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Profile · CVForge</title>
+<link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/config.js"></script>
+</head><body>
+<script src="/js/app.js"></script>
+<script>renderNav({ active: 'dashboard' }); requireAuth();</script>
+
+<div class="container" style="max-width:680px;">
+  <h1>Profile settings</h1>
+  <div class="form-card" style="margin-bottom:20px;">
+    <h3 style="margin-top:0;">Account</h3>
+    <form id="me">
+      <div class="field"><label>Name</label><input name="name" id="n" /></div>
+      <div class="field"><label>Email</label><input name="email" type="email" id="e" /></div>
+      <button class="btn btn-primary">Save</button>
+    </form>
+  </div>
+
+  <div class="form-card" style="margin-bottom:20px;">
+    <h3 style="margin-top:0;">Profile photo</h3>
+    <img id="pi" alt="" style="max-width:120px;border-radius:50%;display:block;margin-bottom:12px;" />
+    <form id="photoForm">
+      <input type="file" name="photo" accept="image/*" required />
+      <button class="btn" style="margin-top:10px;">Upload</button>
+    </form>
+  </div>
+
+  <div class="form-card">
+    <h3 style="margin-top:0;">Change password</h3>
+    <form id="pw">
+      <div class="field"><label>Current password</label><input type="password" name="currentPassword" required /></div>
+      <div class="field"><label>New password</label><input type="password" name="newPassword" required minlength="6" /></div>
+      <button class="btn btn-primary">Update password</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const UB = window.APP_CONFIG.UPLOADS_BASE;
+(async () => {
+  const me = await api('/users/me');
+  document.getElementById('n').value = me.name || '';
+  document.getElementById('e').value = me.email || '';
+  if (me.profileImage) document.getElementById('pi').src = UB + me.profileImage;
+})();
+
+document.getElementById('me').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const me = await api('/users/me', { method: 'PUT', body: Object.fromEntries(new FormData(e.target)) });
+    CurrentUser.set(me); toast('Saved');
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+document.getElementById('pw').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/users/me/password', { method: 'PUT', body: Object.fromEntries(new FormData(e.target)) });
+    toast('Password updated'); e.target.reset();
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+document.getElementById('photoForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const data = await api('/users/me/photo', { method: 'POST', form: true, body: new FormData(e.target) });
+    document.getElementById('pi').src = UB + data.profileImage;
+    toast('Photo uploaded');
+  } catch (err) { toast(err.message, 'error'); }
+});
+</script>
+</body></html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard · CVForge</title>
+<link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/config.js"></script>
+</head><body>
+<script src="/js/app.js"></script>
+<script>renderNav({ active: 'dashboard' }); requireAuth();</script>
+
+<div class="app">
+  <aside class="side">
+    <ul>
+      <li><a href="/pages/dashboard.html" class="active">Overview</a></li>
+      <li><a href="/pages/resume-builder.html">+ Create Resume</a></li>
+      <li><a href="/pages/portfolio-builder.html">+ Create Portfolio</a></li>
+      <li><a href="/pages/resumes.html">My Resumes</a></li>
+      <li><a href="/pages/portfolios.html">My Portfolios</a></li>
+      <li><a href="/pages/profile.html">Profile Settings</a></li>
+      <li id="adminLink" style="display:none;"><a href="/pages/admin.html">⚙️ Admin</a></li>
+      <li><a href="#" id="lo">Logout</a></li>
+    </ul>
+  </aside>
+
+  <main class="main">
+    <div class="page-head">
+      <h1>Welcome back<span id="who"></span></h1>
+      <div style="display:flex; gap:8px;">
+        <a class="btn" href="/pages/resume-builder.html">+ New resume</a>
+        <a class="btn btn-primary" href="/pages/portfolio-builder.html">+ New portfolio</a>
+      </div>
+    </div>
+
+    <div class="grid grid-3">
+      <div class="card"><h3>My Resumes</h3><p id="rc">…</p><a class="btn" style="margin-top:10px;" href="/pages/resumes.html">Manage</a></div>
+      <div class="card"><h3>My Portfolios</h3><p id="pc">…</p><a class="btn" style="margin-top:10px;" href="/pages/portfolios.html">Manage</a></div>
+      <div class="card"><h3>Profile</h3><p>Update your name, email, photo, and password.</p><a class="btn" style="margin-top:10px;" href="/pages/profile.html">Open settings</a></div>
+    </div>
+  </main>
+</div>
+
+<script>
+document.getElementById('lo').addEventListener('click', (e) => { e.preventDefault(); logout(); });
+
+(async () => {
+  try {
+    const me = await api('/users/me');
+    CurrentUser.set(me);
+    document.getElementById('who').textContent = `, ${me.name.split(' ')[0]}`;
+    if (me.role === 'admin') document.getElementById('adminLink').style.display = '';
+
+    const [resumes, portfolios] = await Promise.all([api('/resumes'), api('/portfolios')]);
+    document.getElementById('rc').textContent = `${resumes.length} saved`;
+    document.getElementById('pc').textContent = `${portfolios.length} saved`;
+  } catch (e) { toast(e.message, 'error'); }
+})();
+</script>
+</body></html>

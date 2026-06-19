@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My Resumes · CVForge</title>
+<link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/config.js"></script>
+</head><body>
+<script src="/js/app.js"></script>
+<script>renderNav({ active: 'dashboard' }); requireAuth();</script>
+
+<div class="container">
+  <div class="page-head">
+    <h1>My Resumes</h1>
+    <div style="display:flex; gap:8px;">
+      <input id="q" placeholder="Search by title…" style="width:220px;" />
+      <a class="btn btn-primary" href="/pages/resume-builder.html">+ New resume</a>
+    </div>
+  </div>
+  <div id="list"></div>
+</div>
+
+<script>
+const list = document.getElementById('list');
+
+async function load(q = '') {
+  list.innerHTML = '<p class="muted">Loading…</p>';
+  const items = await api(`/resumes${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+  if (!items.length) { list.innerHTML = '<p class="muted">No resumes yet. Create your first one!</p>'; return; }
+  list.innerHTML = `<table><thead><tr><th>Title</th><th>Template</th><th>Updated</th><th></th></tr></thead><tbody>${
+    items.map(r => `
+      <tr>
+        <td>${r.title || 'Untitled'}</td>
+        <td>${r.template}</td>
+        <td>${new Date(r.updatedAt).toLocaleDateString()}</td>
+        <td style="text-align:right;">
+          <a class="btn" href="/pages/resume-builder.html?id=${r._id}">Edit</a>
+          <button class="btn" onclick="dl('${r._id}')">PDF</button>
+          <button class="btn btn-danger" onclick="del('${r._id}')">Delete</button>
+        </td>
+      </tr>`).join('')
+  }</tbody></table>`;
+}
+
+async function del(id) {
+  if (!confirm('Delete this resume?')) return;
+  try { await api(`/resumes/${id}`, { method: 'DELETE' }); toast('Deleted'); load(document.getElementById('q').value); }
+  catch (e) { toast(e.message, 'error'); }
+}
+
+async function dl(id) {
+  const res = await fetch(`${window.APP_CONFIG.API_BASE}/resumes/${id}/pdf`, {
+    headers: { Authorization: `Bearer ${Token.get()}` },
+  });
+  if (!res.ok) { toast('PDF failed', 'error'); return; }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'resume.pdf'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('q').addEventListener('input', (e) => load(e.target.value));
+load();
+</script>
+</body></html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Portfolio · CVForge</title>
+<link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/config.js"></script>
+</head><body>
+<div id="root" style="padding:40px; text-align:center;">Loading…</div>
+
+<script src="/js/app.js"></script>
+<script>
+const slug = new URLSearchParams(location.search).get('slug');
+const UB = window.APP_CONFIG.UPLOADS_BASE;
+
+function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c])); }
+
+async function load() {
+  if (!slug) { document.getElementById('root').textContent = 'Missing portfolio link.'; return; }
+  try {
+    const p = await api(`/portfolios/public/${slug}`);
+    const a = p.about || {}; const t = p.theme || {};
+    const photo = p.profilePhoto ? UB + p.profilePhoto : '';
+    document.title = `${a.name || p.title} · Portfolio`;
+    document.getElementById('root').outerHTML = `
+      <div class="portfolio-hero" style="background:linear-gradient(135deg, ${t.primary||'#3b82f6'}, ${t.primary||'#3b82f6'}cc);">
+        ${photo?`<img src="${photo}" alt="" />`:''}
+        <h1 style="margin:0;font-size:36px;">${esc(a.name)||'Portfolio'}</h1>
+        <p>${esc(a.role)}</p>
+        <p>${esc(a.location)}</p>
+      </div>
+      ${a.bio?`<section class="portfolio-section"><h2>About</h2><p>${esc(a.bio)}</p></section>`:''}
+      ${p.skills?.length?`<section class="portfolio-section"><h2>Skills</h2>${p.skills.map(k=>`<span class="chip">${esc(k)}</span>`).join('')}</section>`:''}
+      ${p.education?.length?`<section class="portfolio-section"><h2>Education</h2>${p.education.map(e=>`<div class="card" style="margin-bottom:10px;"><strong>${esc(e.degree)}</strong><p class="muted">${esc(e.college)} · ${esc(e.year)}</p></div>`).join('')}</section>`:''}
+      ${p.projects?.length?`<section class="portfolio-section"><h2>Projects</h2>${p.projects.map(pr=>`<div class="card" style="margin-bottom:10px;"><h3>${esc(pr.name)}</h3><p>${esc(pr.description)}</p><p class="muted">${esc(pr.tech)}</p>${pr.link?`<a href="${esc(pr.link)}" target="_blank">View →</a>`:''}</div>`).join('')}</section>`:''}
+      ${p.experience?.length?`<section class="portfolio-section"><h2>Experience</h2>${p.experience.map(x=>`<div class="card" style="margin-bottom:10px;"><strong>${esc(x.role)} — ${esc(x.company)}</strong><p class="muted">${esc(x.duration)}</p><p>${esc(x.description)}</p></div>`).join('')}</section>`:''}
+      ${p.certifications?.length?`<section class="portfolio-section"><h2>Certifications</h2>${p.certifications.map(c=>`<div class="card" style="margin-bottom:10px;"><strong>${esc(c.name)}</strong><p class="muted">${esc(c.issuer)} · ${esc(c.date)}</p></div>`).join('')}</div></section>`:''}
+      <section class="portfolio-section">
+        <h2>Contact</h2>
+        <p>${a.email?`📧 ${esc(a.email)} `:''}${a.phone?`📞 ${esc(a.phone)}`:''}</p>
+        <p>
+          ${p.socialLinks?.linkedin?`<a href="${esc(p.socialLinks.linkedin)}" target="_blank">LinkedIn</a> · `:''}
+          ${p.socialLinks?.github?`<a href="${esc(p.socialLinks.github)}" target="_blank">GitHub</a> · `:''}
+          ${p.socialLinks?.twitter?`<a href="${esc(p.socialLinks.twitter)}" target="_blank">Twitter</a> · `:''}
+          ${p.socialLinks?.website?`<a href="${esc(p.socialLinks.website)}" target="_blank">Website</a>`:''}
+        </p>
+      </section>
+      <footer style="text-align:center;padding:24px;color:var(--muted);">Built with <a href="/index.html">CVForge</a></footer>
+    `;
+  } catch (e) {
+    document.getElementById('root').textContent = 'Portfolio not found.';
+  }
+}
+load();
+</script>
+</body></html>

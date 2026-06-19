@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My Portfolios · CVForge</title>
+<link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/config.js"></script>
+</head><body>
+<script src="/js/app.js"></script>
+<script>renderNav({ active: 'dashboard' }); requireAuth();</script>
+
+<div class="container">
+  <div class="page-head">
+    <h1>My Portfolios</h1>
+    <a class="btn btn-primary" href="/pages/portfolio-builder.html">+ New portfolio</a>
+  </div>
+  <div id="list"></div>
+</div>
+
+<script>
+const list = document.getElementById('list');
+async function load() {
+  list.innerHTML = '<p class="muted">Loading…</p>';
+  const items = await api('/portfolios');
+  if (!items.length) { list.innerHTML = '<p class="muted">No portfolios yet.</p>'; return; }
+  list.innerHTML = `<table><thead><tr><th>Title</th><th>Share link</th><th>Updated</th><th></th></tr></thead><tbody>${
+    items.map(p => {
+      const shareUrl = `${location.origin}/pages/portfolio.html?slug=${p.slug}`;
+      return `
+      <tr>
+        <td>${p.title || 'Portfolio'}</td>
+        <td><a href="${shareUrl}" target="_blank">${shareUrl}</a></td>
+        <td>${new Date(p.updatedAt).toLocaleDateString()}</td>
+        <td style="text-align:right;">
+          <a class="btn" href="/pages/portfolio-builder.html?id=${p._id}">Edit</a>
+          <button class="btn" onclick="navigator.clipboard.writeText('${shareUrl}'); toast('Link copied')">Copy link</button>
+          <button class="btn btn-danger" onclick="del('${p._id}')">Delete</button>
+        </td>
+      </tr>`;
+    }).join('')
+  }</tbody></table>`;
+}
+async function del(id) {
+  if (!confirm('Delete this portfolio?')) return;
+  try { await api(`/portfolios/${id}`, { method: 'DELETE' }); toast('Deleted'); load(); }
+  catch (e) { toast(e.message, 'error'); }
+}
+load();
+</script>
+</body></html>

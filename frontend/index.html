@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CVForge — Build resumes & portfolios in minutes</title>
+  <meta name="description" content="Create professional resumes and shareable portfolio websites without coding. Free templates, live preview, instant PDF export." />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/config.js"></script>
+</head>
+<body>
+  <script src="/js/app.js"></script>
+  <script>renderNav();</script>
+
+  <!-- Hero -->
+  <header class="hero">
+    <h1>Resumes & portfolios, <br/>without the headache.</h1>
+    <p>Pick a template, fill in your details, and download a polished PDF — or share a live portfolio link in one click.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="/pages/register.html">Get started — it's free</a>
+      <a class="btn" href="#templates">See templates</a>
+    </div>
+  </header>
+
+  <!-- Features -->
+  <section class="block" id="features">
+    <h2>Everything you need</h2>
+    <p class="sub">Built for students, freshers, and working professionals.</p>
+    <div class="container grid grid-3">
+      <div class="card"><h3>📝 Resume Builder</h3><p>Guided forms for personal info, education, skills, projects, experience and more.</p></div>
+      <div class="card"><h3>🎨 3 Templates</h3><p>Modern, Professional, and Creative layouts — switch any time without losing data.</p></div>
+      <div class="card"><h3>⬇️ One-click PDF</h3><p>Export a print-ready PDF generated on the server with PDFKit.</p></div>
+      <div class="card"><h3>🌐 Public portfolio</h3><p>Generate a hosted portfolio page with a shareable link.</p></div>
+      <div class="card"><h3>🔐 Secure auth</h3><p>JWT-based login, password reset, and profile photo upload.</p></div>
+      <div class="card"><h3>🌓 Dark mode</h3><p>Comfortable in any lighting. Saved across sessions.</p></div>
+    </div>
+  </section>
+
+  <!-- Templates -->
+  <section class="block" id="templates" style="background: color-mix(in oklab, var(--primary) 4%, var(--bg));">
+    <h2>Resume templates</h2>
+    <p class="sub">Three handcrafted styles. Pick what fits your story.</p>
+    <div class="container grid grid-3">
+      <div class="template-card"><div class="preview">Modern</div><div class="meta"><strong>Modern</strong><p class="muted">Clean, tech-forward.</p></div></div>
+      <div class="template-card"><div class="preview">Professional</div><div class="meta"><strong>Professional</strong><p class="muted">Classic, corporate.</p></div></div>
+      <div class="template-card"><div class="preview">Creative</div><div class="meta"><strong>Creative</strong><p class="muted">Serif, expressive.</p></div></div>
+    </div>
+  </section>
+
+  <!-- Portfolio templates -->
+  <section class="block">
+    <h2>Portfolio templates</h2>
+    <p class="sub">Show your work with a live web page.</p>
+    <div class="container grid grid-3">
+      <div class="template-card"><div class="preview">Modern</div><div class="meta"><strong>Modern</strong></div></div>
+      <div class="template-card"><div class="preview">Professional</div><div class="meta"><strong>Professional</strong></div></div>
+      <div class="template-card"><div class="preview">Creative</div><div class="meta"><strong>Creative</strong></div></div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section class="block">
+    <h2>Loved by job seekers</h2>
+    <p class="sub">A few words from people who've used CVForge.</p>
+    <div class="container grid grid-3">
+      <div class="card"><p>"Built my first resume in 10 minutes. Got the internship!"</p><p class="muted" style="margin-top:8px;">— Aarav, CS student</p></div>
+      <div class="card"><p>"The portfolio link is super handy in recruiter DMs."</p><p class="muted" style="margin-top:8px;">— Priya, Frontend dev</p></div>
+      <div class="card"><p>"Clean templates and the PDF actually looks good."</p><p class="muted" style="margin-top:8px;">— Marcus, Data analyst</p></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="block" id="faq" style="background: color-mix(in oklab, var(--primary) 4%, var(--bg));">
+    <h2>Frequently asked</h2>
+    <div class="container grid grid-2">
+      <div class="card"><h3>Is it free?</h3><p>Yes — create unlimited resumes and portfolios. No card required.</p></div>
+      <div class="card"><h3>Can I edit later?</h3><p>Absolutely. Every resume/portfolio is saved to your account.</p></div>
+      <div class="card"><h3>What format is the export?</h3><p>PDF for resumes (A4). Portfolios are hosted web pages.</p></div>
+      <div class="card"><h3>Do I need to know code?</h3><p>Nope — fill in the forms and we handle the rest.</p></div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section class="block" id="contact">
+    <h2>Get in touch</h2>
+    <p class="sub">Questions or feedback? Drop us a line.</p>
+    <div class="container" style="max-width:560px;">
+      <form class="form-card" onsubmit="event.preventDefault(); toast('Thanks! We\\'ll get back to you.','success'); this.reset();">
+        <div class="field"><label>Name</label><input required name="name" /></div>
+        <div class="field"><label>Email</label><input required type="email" name="email" /></div>
+        <div class="field"><label>Message</label><textarea required name="message"></textarea></div>
+        <button class="btn btn-primary btn-block">Send message</button>
+      </form>
+    </div>
+  </section>
+
+  <footer style="padding:32px 20px; text-align:center; color:var(--muted); border-top:1px solid var(--border);">
+    © <span id="yr"></span> CVForge. Built with ❤️
+  </footer>
+  <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+</body>
+</html>

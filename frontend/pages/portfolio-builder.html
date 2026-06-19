@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Portfolio Builder · CVForge</title>
+<link rel="stylesheet" href="/css/styles.css" />
+<script src="/js/config.js"></script>
+</head><body>
+<script src="/js/app.js"></script>
+<script>renderNav({ active: 'dashboard' }); requireAuth();</script>
+
+<div class="container">
+  <div class="page-head">
+    <h1>Portfolio Builder</h1>
+    <div style="display:flex; gap:8px;">
+      <button class="btn" id="saveBtn">Save</button>
+      <button class="btn" id="dlBtn">Download data (JSON)</button>
+      <a class="btn btn-primary" id="viewBtn" target="_blank">Open live page</a>
+    </div>
+  </div>
+
+  <div class="builder">
+    <div class="panel">
+      <div class="field"><label>Portfolio title</label><input id="title" /></div>
+
+      <div class="section-block">
+        <h4>Template & theme</h4>
+        <div class="row">
+          <div class="field"><label>Template</label>
+            <select id="template">
+              <option value="modern">Modern</option>
+              <option value="professional">Professional</option>
+              <option value="creative">Creative</option>
+            </select>
+          </div>
+          <div class="field"><label>Primary color</label><input type="color" id="primary" value="#3b82f6" /></div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <h4>Profile photo</h4>
+        <img id="pi" alt="" style="max-width:120px;border-radius:50%;display:block;margin-bottom:10px;" />
+        <form id="photoForm"><input type="file" name="photo" accept="image/*" required /><button class="btn" style="margin-top:8px;">Upload</button></form>
+        <p class="muted">Photo is attached to your account and used across portfolios.</p>
+      </div>
+
+      <div class="section-block">
+        <h4>About</h4>
+        <div class="row">
+          <div class="field"><label>Name</label><input data-a="name" /></div>
+          <div class="field"><label>Role / Title</label><input data-a="role" /></div>
+        </div>
+        <div class="field"><label>Bio</label><textarea data-a="bio"></textarea></div>
+        <div class="row">
+          <div class="field"><label>Email</label><input data-a="email" /></div>
+          <div class="field"><label>Phone</label><input data-a="phone" /></div>
+        </div>
+        <div class="field"><label>Location</label><input data-a="location" /></div>
+      </div>
+
+      <div class="section-block">
+        <h4>Skills</h4>
+        <div class="field"><label>Comma separated</label><input id="skills" /></div>
+      </div>
+
+      <div class="section-block">
+        <h4>Education</h4>
+        <div id="eduList" class="repeat-list"></div>
+        <button class="btn" type="button" onclick="addEdu()">+ Add</button>
+      </div>
+
+      <div class="section-block">
+        <h4>Projects</h4>
+        <div id="projList" class="repeat-list"></div>
+        <button class="btn" type="button" onclick="addProj()">+ Add</button>
+      </div>
+
+      <div class="section-block">
+        <h4>Experience</h4>
+        <div id="expList" class="repeat-list"></div>
+        <button class="btn" type="button" onclick="addExp()">+ Add</button>
+      </div>
+
+      <div class="section-block">
+        <h4>Certifications</h4>
+        <div id="certList" class="repeat-list"></div>
+        <button class="btn" type="button" onclick="addCert()">+ Add</button>
+      </div>
+
+      <div class="section-block">
+        <h4>Social links</h4>
+        <div class="row">
+          <div class="field"><label>LinkedIn</label><input data-s="linkedin" /></div>
+          <div class="field"><label>GitHub</label><input data-s="github" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Twitter</label><input data-s="twitter" /></div>
+          <div class="field"><label>Website</label><input data-s="website" /></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- preview -->
+    <div class="panel">
+      <iframe id="pv" style="width:100%;min-height:700px;border:1px solid var(--border);border-radius:8px;background:#fff;"></iframe>
+      <p class="muted" id="shareInfo" style="margin-top:10px;"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+let currentId = params.get('id') || null;
+const UB = window.APP_CONFIG.UPLOADS_BASE;
+
+const state = {
+  title: 'My Portfolio', template: 'modern',
+  theme: { primary: '#3b82f6', background: '#ffffff', text: '#0f172a' },
+  profilePhoto: '',
+  about: { name:'', role:'', bio:'', email:'', phone:'', location:'' },
+  skills: [],
+  education: [], projects: [], certifications: [], experience: [],
+  socialLinks: { linkedin:'', github:'', twitter:'', website:'' },
+};
+
+// repeatable helpers (mirrors resume builder)
+function repeat(name, arr, render) {
+  const host = document.getElementById(name); host.innerHTML = '';
+  arr.forEach((item,i) => {
+    const div = document.createElement('div'); div.className='item';
+    div.innerHTML = render(item,i) + `<button type="button" class="btn btn-danger" style="margin-top:8px;" onclick="remove_${name}(${i})">Remove</button>`;
+    host.appendChild(div);
+  });
+  preview();
+}
+function addEdu(){ state.education.push({degree:'',college:'',year:''}); renderEdu(); }
+function remove_eduList(i){ state.education.splice(i,1); renderEdu(); }
+function renderEdu(){ repeat('eduList', state.education, (e,i)=>`
+  <div class="row">
+    <div class="field"><label>Degree</label><input value="${e.degree||''}" oninput="state.education[${i}].degree=this.value; preview()" /></div>
+    <div class="field"><label>College</label><input value="${e.college||''}" oninput="state.education[${i}].college=this.value; preview()" /></div>
+  </div>
+  <div class="field"><label>Year</label><input value="${e.year||''}" oninput="state.education[${i}].year=this.value; preview()" /></div>`); }
+
+function addProj(){ state.projects.push({name:'',description:'',link:'',tech:''}); renderProj(); }
+function remove_projList(i){ state.projects.splice(i,1); renderProj(); }
+function renderProj(){ repeat('projList', state.projects, (p,i)=>`
+  <div class="row">
+    <div class="field"><label>Name</label><input value="${p.name||''}" oninput="state.projects[${i}].name=this.value; preview()" /></div>
+    <div class="field"><label>Tech</label><input value="${p.tech||''}" oninput="state.projects[${i}].tech=this.value; preview()" /></div>
+  </div>
+  <div class="field"><label>Description</label><textarea oninput="state.projects[${i}].description=this.value; preview()">${p.description||''}</textarea></div>
+  <div class="field"><label>Link</label><input value="${p.link||''}" oninput="state.projects[${i}].link=this.value; preview()" /></div>`); }
+
+function addExp(){ state.experience.push({company:'',role:'',duration:'',description:''}); renderExp(); }
+function remove_expList(i){ state.experience.splice(i,1); renderExp(); }
+function renderExp(){ repeat('expList', state.experience, (x,i)=>`
+  <div class="row">
+    <div class="field"><label>Company</label><input value="${x.company||''}" oninput="state.experience[${i}].company=this.value; preview()" /></div>
+    <div class="field"><label>Role</label><input value="${x.role||''}" oninput="state.experience[${i}].role=this.value; preview()" /></div>
+  </div>
+  <div class="field"><label>Duration</label><input value="${x.duration||''}" oninput="state.experience[${i}].duration=this.value; preview()" /></div>
+  <div class="field"><label>Description</label><textarea oninput="state.experience[${i}].description=this.value; preview()">${x.description||''}</textarea></div>`); }
+
+function addCert(){ state.certifications.push({name:'',issuer:'',date:''}); renderCert(); }
+function remove_certList(i){ state.certifications.splice(i,1); renderCert(); }
+function renderCert(){ repeat('certList', state.certifications, (c,i)=>`
+  <div class="row">
+    <div class="field"><label>Name</label><input value="${c.name||''}" oninput="state.certifications[${i}].name=this.value; preview()" /></div>
+    <div class="field"><label>Issuer</label><input value="${c.issuer||''}" oninput="state.certifications[${i}].issuer=this.value; preview()" /></div>
+  </div>
+  <div class="field"><label>Date</label><input value="${c.date||''}" oninput="state.certifications[${i}].date=this.value; preview()" /></div>`); }
+
+// bindings
+document.getElementById('title').addEventListener('input', e=>{state.title=e.target.value; preview();});
+document.getElementById('template').addEventListener('change', e=>{state.template=e.target.value; preview();});
+document.getElementById('primary').addEventListener('input', e=>{state.theme.primary=e.target.value; preview();});
+document.getElementById('skills').addEventListener('input', e=>{state.skills=e.target.value.split(',').map(s=>s.trim()).filter(Boolean); preview();});
+document.querySelectorAll('[data-a]').forEach(el => el.addEventListener('input', () => { state.about[el.dataset.a]=el.value; preview(); }));
+document.querySelectorAll('[data-s]').forEach(el => el.addEventListener('input', () => { state.socialLinks[el.dataset.s]=el.value; preview(); }));
+
+function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c])); }
+function buildHTML() {
+  const a = state.about, s = state, t = s.theme;
+  const photo = s.profilePhoto ? UB + s.profilePhoto : '';
+  return `<!doctype html><html><head><meta charset="utf-8"/><title>${esc(a.name || s.title)}</title>
+    <style>
+      body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:${t.text};background:${t.background};}
+      .hero{padding:80px 24px;text-align:center;color:#fff;background:linear-gradient(135deg, ${t.primary}, ${t.primary}cc);}
+      .hero img{width:120px;height:120px;border-radius:50%;object-fit:cover;border:4px solid rgba(255,255,255,.4);margin-bottom:16px;}
+      .hero h1{margin:0;font-size:36px;}
+      .hero p{margin:6px 0 0;opacity:.9;}
+      .section{max-width:900px;margin:0 auto;padding:40px 20px;}
+      .section h2{font-size:22px;border-bottom:2px solid ${t.primary};display:inline-block;padding-bottom:4px;}
+      .chip{display:inline-block;background:#f1f5f9;border-radius:999px;padding:4px 12px;margin:0 6px 6px 0;font-size:13px;}
+      .item{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:10px;}
+      .item h3{margin:0 0 4px;}
+      .links a{margin-right:12px;color:${t.primary};}
+    </style></head><body>
+    <div class="hero">
+      ${photo ? `<img src="${photo}" alt="" />` : ''}
+      <h1>${esc(a.name) || 'Your Name'}</h1>
+      <p>${esc(a.role)}</p>
+      <p>${esc(a.location)}</p>
+    </div>
+    ${a.bio ? `<div class="section"><h2>About</h2><p>${esc(a.bio)}</p></div>` : ''}
+    ${s.skills.length ? `<div class="section"><h2>Skills</h2>${s.skills.map(k=>`<span class="chip">${esc(k)}</span>`).join('')}</div>` : ''}
+    ${s.education.length ? `<div class="section"><h2>Education</h2>${s.education.map(e=>`<div class="item"><h3>${esc(e.degree)}</h3><p>${esc(e.college)} · ${esc(e.year)}</p></div>`).join('')}</div>` : ''}
+    ${s.projects.length ? `<div class="section"><h2>Projects</h2>${s.projects.map(p=>`<div class="item"><h3>${esc(p.name)}</h3><p>${esc(p.description)}</p><p style="color:#64748b;">${esc(p.tech)}</p>${p.link?`<a href="${esc(p.link)}">View →</a>`:''}</div>`).join('')}</div>` : ''}
+    ${s.experience.length ? `<div class="section"><h2>Experience</h2>${s.experience.map(x=>`<div class="item"><h3>${esc(x.role)} — ${esc(x.company)}</h3><p style="color:#64748b;">${esc(x.duration)}</p><p>${esc(x.description)}</p></div>`).join('')}</div>` : ''}
+    ${s.certifications.length ? `<div class="section"><h2>Certifications</h2>${s.certifications.map(c=>`<div class="item"><h3>${esc(c.name)}</h3><p>${esc(c.issuer)} · ${esc(c.date)}</p></div>`).join('')}</div>` : ''}
+    <div class="section"><h2>Contact</h2>
+      <p>${a.email?`📧 ${esc(a.email)}  `:''}${a.phone?`📞 ${esc(a.phone)}`:''}</p>
+      <p class="links">
+        ${s.socialLinks.linkedin?`<a href="${esc(s.socialLinks.linkedin)}">LinkedIn</a>`:''}
+        ${s.socialLinks.github?`<a href="${esc(s.socialLinks.github)}">GitHub</a>`:''}
+        ${s.socialLinks.twitter?`<a href="${esc(s.socialLinks.twitter)}">Twitter</a>`:''}
+        ${s.socialLinks.website?`<a href="${esc(s.socialLinks.website)}">Website</a>`:''}
+      </p>
+    </div>
+    </body></html>`;
+}
+function preview() {
+  document.getElementById('pv').srcdoc = buildHTML();
+}
+
+// save / load / share
+document.getElementById('saveBtn').addEventListener('click', async () => {
+  try {
+    let p;
+    if (currentId) p = await api(`/portfolios/${currentId}`, { method:'PUT', body: state });
+    else { p = await api('/portfolios', { method:'POST', body: state }); currentId = p._id; history.replaceState({},'',`?id=${currentId}`); }
+    updateShare(p.slug);
+    toast('Saved');
+  } catch (e) { toast(e.message,'error'); }
+});
+
+document.getElementById('dlBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'portfolio.json'; a.click();
+});
+
+function updateShare(slug) {
+  if (!slug) return;
+  const url = `${location.origin}/pages/portfolio.html?slug=${slug}`;
+  const v = document.getElementById('viewBtn'); v.href = url;
+  document.getElementById('shareInfo').innerHTML = `Share link: <a href="${url}" target="_blank">${url}</a>`;
+}
+
+document.getElementById('photoForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const data = await api('/users/me/photo', { method:'POST', form:true, body:new FormData(e.target) });
+    state.profilePhoto = data.profileImage;
+    document.getElementById('pi').src = UB + data.profileImage;
+    preview();
+    toast('Uploaded');
+  } catch (err) { toast(err.message,'error'); }
+});
+
+async function bootstrap() {
+  // pull user's photo if any
+  try { const me = await api('/users/me'); if (me.profileImage) { state.profilePhoto = me.profileImage; document.getElementById('pi').src = UB + me.profileImage; if (!state.about.name) state.about.name = me.name; } } catch {}
+
+  if (currentId) {
+    try {
+      const p = await api(`/portfolios/${currentId}`);
+      Object.assign(state, p);
+      document.getElementById('title').value = p.title || '';
+      document.getElementById('template').value = p.template || 'modern';
+      document.getElementById('primary').value = p.theme?.primary || '#3b82f6';
+      document.getElementById('skills').value = (p.skills||[]).join(', ');
+      document.querySelectorAll('[data-a]').forEach(el => el.value = (p.about||{})[el.dataset.a] || '');
+      document.querySelectorAll('[data-s]').forEach(el => el.value = (p.socialLinks||{})[el.dataset.s] || '');
+      renderEdu(); renderProj(); renderExp(); renderCert();
+      updateShare(p.slug);
+    } catch (e) { toast(e.message,'error'); }
+  } else {
+    addEdu(); addProj();
+  }
+  preview();
+}
+bootstrap();
+</script>
+</body></html>
